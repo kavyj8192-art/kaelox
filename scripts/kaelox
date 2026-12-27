@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CMD="${1:-doctor}"
+shift || true
+
+case "$CMD" in
+  doctor)
+    python3 "$ROOT/scripts/kaelox_doctor.py"
+    ;;
+  start|dev)
+    exec bash "$ROOT/scripts/dev.sh"
+    ;;
+  test)
+    bash "$ROOT/scripts/check_deps.sh"
+    (cd "$ROOT/core-rust" && cargo test --tests --quiet)
+    (cd "$ROOT/agents-python" && .venv/bin/pytest -v)
+    (cd "$ROOT/ui-tauri" && npx tsc --noEmit && npm run build)
+    ;;
+  build)
+    (cd "$ROOT/ui-tauri" && npx tauri build "$@")
+    ;;
+  hud)
+    echo "Fullscreen 3D Neural Core TV HUD:"
+    echo "  file://$ROOT/ui-tauri/public/kaelox-command-center.html"
+    echo "  (Or http://127.0.0.1:5173/kaelox-command-center.html while Kaelox is running)"
+    ;;
+  audit)
+    curl -sf -X POST http://127.0.0.1:7420/api/audit -H "Content-Type: application/json" -d "{}" | python3 -m json.tool
+    ;;
+  *)
+    echo "Usage: ./scripts/kaelox {doctor|start|test|build|hud|audit}"
+    exit 1
+    ;;
+esac

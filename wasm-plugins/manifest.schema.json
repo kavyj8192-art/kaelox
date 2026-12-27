@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaelox.local/schemas/wasm-plugin-manifest.json",
+  "title": "Kaelox WASM Plugin Manifest",
+  "type": "object",
+  "required": ["name", "version", "entrypoint", "fuel_limit", "max_memory_bytes", "permission_tier"],
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z0-9_-]{2,48}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "description": { "type": "string" },
+    "entrypoint": { "type": "string", "default": "run" },
+    "fuel_limit": { "type": "integer", "minimum": 1000, "maximum": 10000000, "default": 100000 },
+    "max_memory_bytes": { "type": "integer", "minimum": 65536, "maximum": 67108864, "default": 4194304 },
+    "permission_tier": { "type": "string", "enum": ["allowed", "confirm_required", "explicit_high_impact"] },
+    "deterministic": { "type": "boolean", "const": true }
+  },
+  "additionalProperties": false
+}

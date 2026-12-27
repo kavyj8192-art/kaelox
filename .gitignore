@@ -1,0 +1,83 @@
+# =====================================================================
+# KAELOX — Local-First Privacy-First .gitignore
+# NEVER commit secrets, vault files, user memory DBs, or model weights!
+# =====================================================================
+
+# Local runtime data, Zero-Knowledge Vault, IPC sockets, SQLite memory & backups
+.kaelox-data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.enc.json
+vault.enc*
+*.sock
+backups/
+data/
+logs/
+*.log
+
+# Environment secrets & local overrides
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+wg0.conf
+
+# Heavy ML model weights & media caches
+*.gguf
+*.safetensors
+*.bin
+*.onnx
+*.pth
+*.pt
+*.ckpt
+*.engine
+*.trt
+models/
+weights/
+hf_cache/
+
+# Rust / Cargo build outputs
+**/target/
+*.rs.bk
+
+# Python virtualenvs, caches & build artifacts
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# Node / Vite / Tauri frontend & packaged installers
+**/node_modules/
+ui-tauri/dist/
+ui-tauri/src-tauri/gen/
+*.deb
+*.rpm
+*.AppImage
+*.msi
+*.exe
+*.dmg
+*.app
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+tmp/
+.tmp/
+
+# TypeScript build cache
+*.tsbuildinfo

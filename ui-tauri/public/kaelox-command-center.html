@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAELOX — AI Command Center HUD</title>
+  <style>
+    /* =====================================================================
+       KAELOX SCI-FI TV HUD — DEEP OBSIDIAN-NAVY & ELECTRIC BLUE GLASS
+       Single-file, zero external dependencies, 60fps HTML5 Canvas
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-void: #02040a;
+      --bg-deep: #040917;
+      --glass-bg: rgba(5, 13, 30, 0.46);
+      --glass-bg-hover: rgba(8, 20, 44, 0.58);
+      --glass-border: rgba(0, 212, 255, 0.20);
+      --glass-border-bright: rgba(0, 212, 255, 0.46);
+      --cyan: #00e5ff;
+      --blue: #2979ff;
+      --green: #00e676;
+      --yellow: #ffe53b;
+      --orange: #ff8c1a;
+      --magenta: #ff2e97;
+      --purple: #9b51ff;
+      --text-main: #eaf6ff;
+      --text-dim: #7fa2c9;
+      --text-muted: #4b6c94;
+      --mode-accent: #00e5ff;
+      --mode-glow: rgba(0, 212, 255, 0.24);
+      --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* Ambient electric-blue edge glow behind everything */
+    .ambient-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 58% 58% at 50% 50%, rgba(12, 42, 92, 0.22) 0%, rgba(2, 4, 10, 0) 68%),
+        radial-gradient(ellipse 90% 24% at 50% 0%, rgba(0, 148, 255, 0.14) 0%, transparent 72%),
+        radial-gradient(ellipse 90% 24% at 50% 100%, rgba(0, 180, 255, 0.12) 0%, transparent 72%),
+        radial-gradient(ellipse 22% 90% at 0% 50%, rgba(10, 132, 255, 0.12) 0%, transparent 75%),
+        radial-gradient(ellipse 22% 90% at 100% 50%, rgba(0, 212, 255, 0.10) 0%, transparent 75%);
+      transition: opacity 0.8s ease;
+    }
+
+    /* Subtle edge halo frame */
+    .edge-frame {
+      position: fixed;
+      inset: 10px;
+      pointer-events: none;
+      z-index: 5;
+      border: 1px solid rgba(0, 212, 255, 0.08);
+      border-radius: 14px;
+      box-shadow:
+        inset 0 0 60px rgba(0, 140, 255, 0.08),
+        0 0 40px rgba(0, 100, 255, 0.06);
+    }
+
+    .corner {
+      position: fixed;
+      width: 22px;
+      height: 22px;
+      pointer-events: none;
+      z-index: 6;
+      border-color: rgba(0, 229, 255, 0.55);
+      border-style: solid;
+      filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.45));
+    }
+    .corner.tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; border-top-left-radius: 14px; }
+    .corner.tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; border-top-right-radius: 14px; }
+    .corner.bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; border-bottom-left-radius: 14px; }
+    .corner.br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-bottom-right-radius: 14px; }
+
+    /* Ultra-subtle TV HUD scanlines */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 3px,
+        rgba(0, 180, 255, 0.014) 4px
+      );
+      opacity: 0.7;
+    }
+
+    /* Fullscreen Neural Sphere Canvas */
+    #neural-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* HUD Layout Overlay */
+    .hud-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 20px 26px 18px;
+      gap: 14px;
+      pointer-events: none;
+    }
+
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    /* Glassmorphism Panel Base */
+    .glass-card {
+      background: linear-gradient(155deg, rgba(8, 22, 48, 0.56) 0%, rgba(3, 9, 22, 0.44) 100%);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      backdrop-filter: blur(16px) saturate(135%);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
+      box-shadow:
+        0 10px 34px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(160, 228, 255, 0.10),
+        0 0 24px rgba(0, 150, 255, 0.05);
+      transition: border-color 0.28s ease, box-shadow 0.28s ease, background-color 0.28s ease;
+    }
+
+    .glass-card:hover {
+      border-color: var(--glass-border-bright);
+      box-shadow:
+        0 12px 38px rgba(0, 0, 0, 0.56),
+        inset 0 1px 0 rgba(180, 236, 255, 0.16),
+        0 0 28px rgba(0, 212, 255, 0.10);
+    }
+
+    /* -------------------- Top Bar -------------------- */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(4, 12, 28, 0.58) 0%, rgba(3, 8, 20, 0.30) 50%, rgba(4, 12, 28, 0.58) 100%);
+      border: 1px solid rgba(0, 212, 255, 0.15);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-transform: uppercase;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.cyan { background: var(--cyan); box-shadow: 0 0 9px var(--cyan); }
+    .dot.green { background: var(--green); box-shadow: 0 0 9px var(--green); }
+    .dot.blue { background: var(--blue); box-shadow: 0 0 9px var(--blue); }
+    .dot.yellow { background: var(--yellow); box-shadow: 0 0 9px var(--yellow); }
+    .dot.magenta { background: var(--magenta); box-shadow: 0 0 9px var(--magenta); }
+
+    .dot.pulse {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: softPulse 2.4s ease-in-out infinite;
+      }
+    }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.84); }
+    }
+
+    .top-metric-val {
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.34em;
+      color: #f2fbff;
+      text-shadow: 0 0 18px rgba(0, 229, 255, 0.55);
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 24px;
+      background: linear-gradient(to bottom, transparent, rgba(0, 229, 255, 0.42), transparent);
+    }
+
+    .clock-block {
+      text-align: right;
+      font-family: var(--font-mono);
+      line-height: 1.15;
+    }
+
+    .clock-time {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+    }
+
+    .clock-date {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    /* -------------------- Main Stage Grid -------------------- */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(255px, 310px) 1fr minmax(265px, 324px);
+      gap: 20px;
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+      justify-content: space-between;
+    }
+
+    .center-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 12px;
+      min-height: 280px;
+    }
+
+    .core-caption {
+      text-align: center;
+      font-family: var(--font-mono);
+      pointer-events: none;
+    }
+
+    .mode-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--mode-accent);
+      text-shadow: 0 0 14px var(--mode-glow);
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(2, 8, 22, 0.56);
+      border: 1px solid rgba(0, 229, 255, 0.22);
+      transition: color 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* -------------------- Card Headers & Content -------------------- */
+    .card-pad {
+      padding: 16px 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .card-tag {
+      font-size: 11px;
+      color: var(--cyan);
+      opacity: 0.85;
+      letter-spacing: 0.12em;
+    }
+
+    /* Left Top KPI Card */
+    .kpi-headline-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .kpi-hero {
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: #f4fbff;
+      text-shadow: 0 0 24px rgba(0, 229, 255, 0.42);
+    }
+
+    .kpi-unit {
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--cyan);
+      margin-left: 2px;
+    }
+
+    .kpi-delta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--green);
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-sublabel {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+
+    .spark-wrap {
+      width: 100%;
+      height: 44px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-subgrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .substat {
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: rgba(2, 8, 22, 0.48);
+      border: 1px solid rgba(0, 212, 255, 0.11);
+    }
+
+    .substat-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+
+    .substat-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Left Bottom Daily / Target Card */
+    .target-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .target-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .target-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .target-name {
+      color: var(--text-dim);
+    }
+
+    .target-count {
+      color: var(--text-main);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .target-count span {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transform-origin: left center;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-cyan { background: linear-gradient(90deg, #0077ff, #00e5ff); box-shadow: 0 0 10px rgba(0, 229, 255, 0.55); }
+    .bar-green { background: linear-gradient(90deg, #00a86b, #00e676); box-shadow: 0 0 10px rgba(0, 230, 118, 0.45); }
+    .bar-amber { background: linear-gradient(90deg, #ff8c1a, #ffe53b); box-shadow: 0 0 10px rgba(255, 200, 40, 0.45); }
+    .bar-violet { background: linear-gradient(90deg, #9b51ff, #ff2e97); box-shadow: 0 0 10px rgba(210, 70, 220, 0.48); }
+
+    /* Right Tall Metrics Panel */
+    .metrics-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .metrics-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0, 212, 255, 0.25) transparent;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 6px;
+      border-bottom: 1px solid rgba(0, 212, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .metric-row:last-child {
+      border-bottom: none;
+    }
+
+    .metric-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-dim);
+      min-width: 0;
+    }
+
+    .metric-value {
+      color: var(--text-main);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .metric-value.c-cyan { color: var(--cyan); }
+    .metric-value.c-green { color: var(--green); }
+    .metric-value.c-yellow { color: var(--yellow); }
+    .metric-value.c-orange { color: var(--orange); }
+    .metric-value.c-magenta { color: var(--magenta); }
+    .metric-value.c-purple { color: #c490ff; }
+
+    .section-divider {
+      margin: 10px 0 4px;
+      padding: 4px 6px 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Right Bottom Activity Card */
+    .activity-card {
+      flex-shrink: 0;
+    }
+
+    .activity-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .eq-bars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 18px;
+    }
+
+    .eq-bar {
+      width: 3px;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--mode-accent);
+      transform-origin: center;
+      transform: scaleY(0.25);
+      transition: transform 0.18s ease, background-color 0.35s ease;
+    }
+
+    .activity-log {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .act-line {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      line-height: 1.3;
+    }
+
+    .act-time {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .act-text {
+      color: var(--text-main);
+      opacity: 0.9;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* -------------------- Bottom Mode Dock -------------------- */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(4, 11, 26, 0.72);
+      border: 1px solid rgba(0, 212, 255, 0.22);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.52);
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 7px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-main);
+      background: rgba(0, 212, 255, 0.08);
+    }
+
+    .mode-btn:focus-visible,
+    .ctrl-btn:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .mode-btn.active {
+      color: #f4fbff;
+      background: rgba(0, 212, 255, 0.16);
+      border-color: var(--mode-accent);
+      box-shadow: 0 0 16px var(--mode-glow);
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(0, 212, 255, 0.18);
+      margin: 0 2px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(0, 212, 255, 0.20);
+      background: rgba(0, 212, 255, 0.06);
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .ctrl-btn:hover {
+      color: var(--text-main);
+      background: rgba(0, 212, 255, 0.14);
+      border-color: rgba(0, 212, 255, 0.45);
+    }
+
+    .hint-key {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    /* Responsive adjustments for smaller screens */
+    @media (max-width: 1024px) {
+      html, body {
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+      .hud-shell {
+        height: auto;
+        min-height: 100%;
+        padding: 14px;
+      }
+      .main-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .center-stage {
+        order: -1;
+        min-height: 300px;
+      }
+      .top-bar {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .edge-frame, .corner {
+        display: none;
+      }
+      .mode-btn {
+        padding: 7px 11px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-vignette" id="ambient-vignette"></div>
+  <canvas
+    id="neural-canvas"
+    role="img"
+    aria-label="Animated 3D KAELOX neural sphere with a bright vertical pulsing blue-white energy core, radiating multi-colored branching dendrites, and glowing synapse particles reacting to the current AI mode."
+  ></canvas>
+  <div class="edge-frame"></div>
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+  <div class="scanlines"></div>
+
+  <div class="hud-shell">
+    <!-- ==================== MINIMALIST TOP BAR ==================== -->
+    <header class="top-bar hud-interactive">
+      <div class="top-left">
+        <span class="status-chip">
+          <span class="dot cyan pulse" id="top-mode-dot"></span>
+          <span id="top-status-label">SYSTEM ONLINE</span>
+        </span>
+        <span class="status-chip">
+          <span class="dot green"></span>
+          <span>RUST <span class="top-metric-val">7420</span></span>
+        </span>
+        <span class="status-chip">
+          <span class="dot blue"></span>
+          <span>SWARM <span class="top-metric-val">6/6</span></span>
+        </span>
+        <span class="status-chip">
+          <span class="dot yellow"></span>
+          <span>LAT <span class="top-metric-val" id="top-latency">11ms</span></span>
+        </span>
+        <span class="status-chip">
+          <span class="dot magenta"></span>
+          <span>LOCAL <span class="top-metric-val">100%</span></span>
+        </span>
+      </div>
+
+      <div class="top-right">
+        <div class="brand-mark">KAELOX</div>
+        <div class="brand-divider"></div>
+        <div class="clock-block">
+          <div class="clock-time" id="hud-clock">00:00:00</div>
+          <div class="clock-date" id="hud-date">DEC 27 · 2026</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN 3-COLUMN STAGE ==================== -->
+    <main class="main-grid">
+      <!-- LEFT COLUMN: Two Stacked Translucent Glass Cards -->
+      <section class="side-col hud-interactive" aria-label="Primary KPIs and daily targets">
+        <!-- Card 1: Key KPIs -->
+        <article class="glass-card card-pad">
+          <div class="card-header">
+            <span>Neural Coherence</span>
+            <span class="card-tag" id="kpi-tag">NOMINAL</span>
+          </div>
+          <div class="kpi-headline-row">
+            <div class="kpi-hero"><span id="kpi-hero-val">98.4</span><span class="kpi-unit">%</span></div>
+            <div class="kpi-delta" id="kpi-delta">+1.2% · 1h</div>
+          </div>
+          <div class="kpi-sublabel" id="kpi-sublabel">Core-to-swarm synaptic alignment</div>
+
+          <div class="spark-wrap">
+            <svg id="kpi-spark" viewBox="0 0 260 44" width="100%" height="44" aria-hidden="true">
+              <defs>
+                <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.34" />
+                  <stop offset="100%" stop-color="#00e5ff" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+              <polygon id="spark-area" fill="url(#sparkFill)" points="0,44 260,44" />
+              <polyline id="spark-line" fill="none" stroke="#00e5ff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="0,24 260,24" />
+              <circle id="spark-dot" cx="256" cy="24" r="3.5" fill="#ffffff" stroke="#00e5ff" stroke-width="2" />
+            </svg>
+          </div>
+
+          <div class="kpi-subgrid">
+            <div class="substat">
+              <div class="substat-label">Tokens / s</div>
+              <div class="substat-val" id="kpi-tps">64.2</div>
+            </div>
+            <div class="substat">
+              <div class="substat-label">Avg Latency</div>
+              <div class="substat-val" id="kpi-lat">11 ms</div>
+            </div>
+            <div class="substat">
+              <div class="substat-label">Context Win</div>
+              <div class="substat-val" id="kpi-ctx">32K</div>
+            </div>
+            <div class="substat">
+              <div class="substat-label">Privacy Lock</div>
+              <div class="substat-val" style="color: var(--green);">AIR-G</div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2: Daily / Target Counts -->
+        <article class="glass-card card-pad">
+          <div class="card-header">
+            <span>Daily Targets</span>
+            <span class="card-tag">LOCAL CYCLE</span>
+          </div>
+          <div class="target-list">
+            <div class="target-item">
+              <div class="target-head">
+                <span class="target-name">Tasks Resolved</span>
+                <span class="target-count"><b id="tgt-tasks">42</b> <span>/ 50</span></span>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-cyan" id="bar-tasks" style="transform: scaleX(0.84);"></div></div>
+            </div>
+            <div class="target-item">
+              <div class="target-head">
+                <span class="target-name">Memories Indexed</span>
+                <span class="target-count"><b id="tgt-mem">1,284</b> <span>/ 1,500</span></span>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-green" id="bar-mem" style="transform: scaleX(0.86);"></div></div>
+            </div>
+            <div class="target-item">
+              <div class="target-head">
+                <span class="target-name">Voice Commands</span>
+                <span class="target-count"><b id="tgt-voice">19</b> <span>/ 30</span></span>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-amber" id="bar-voice" style="transform: scaleX(0.63);"></div></div>
+            </div>
+            <div class="target-item">
+              <div class="target-head">
+                <span class="target-name">Security Audits</span>
+                <span class="target-count"><b id="tgt-sec">4</b> <span>/ 4</span></span>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-violet" id="bar-sec" style="transform: scaleX(1);"></div></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- CENTER COLUMN: Clear View of 3D Neural Sphere + Mode Pill -->
+      <section class="center-stage">
+        <div class="core-caption">
+          <div class="mode-readout" id="center-mode-pill">
+            <span class="dot cyan pulse" id="center-mode-dot"></span>
+            <span id="center-mode-text">CORE · IDLE</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Tall System/Agent Metrics + Compact Status/Activity -->
+      <section class="side-col hud-interactive" aria-label="System telemetry and activity feed">
+        <!-- Tall Glassmorphism Metrics Panel -->
+        <article class="glass-card card-pad metrics-card">
+          <div class="card-header">
+            <span>System &amp; Agents</span>
+            <span class="card-tag">LIVE FEED</span>
+          </div>
+          <div class="metrics-scroll">
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot cyan"></span>CPU Load</span>
+              <span class="metric-value c-cyan" id="m-cpu">21.4%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot blue"></span>Memory (RAM)</span>
+              <span class="metric-value" id="m-ram">11.8 / 32 GB</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot green"></span>GPU Compute</span>
+              <span class="metric-value c-green" id="m-gpu">38%</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot yellow"></span>VRAM (4070 Ti)</span>
+              <span class="metric-value c-yellow" id="m-vram">6.4 / 12 GB</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot orange"></span>Core Thermal</span>
+              <span class="metric-value c-orange" id="m-temp">54 °C</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot cyan"></span>IPC Socket</span>
+              <span class="metric-value c-cyan">0.3 ms</span>
+            </div>
+
+            <div class="section-divider">Specialist Swarm</div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot cyan"></span>Planner</span>
+              <span class="metric-value c-cyan" id="a-planner">STANDBY</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot blue"></span>Coder</span>
+              <span class="metric-value" id="a-coder">READY</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot green"></span>Security Auditor</span>
+              <span class="metric-value c-green" id="a-sec">GUARD</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot purple"></span>Memory Curator</span>
+              <span class="metric-value c-purple" id="a-mem">INDEXED</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot orange"></span>Comm Manager</span>
+              <span class="metric-value c-orange" id="a-comm">GATED</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label"><span class="dot magenta"></span>Research Analyst</span>
+              <span class="metric-value c-magenta" id="a-res">READY</span>
+            </div>
+
+            <div class="section-divider">Runtime Guardrails</div>
+            <div class="metric-row">
+              <span class="metric-label">Wasmtime Sandbox</span>
+              <span class="metric-value c-green">LOCKED</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">ZK-Vault (AES-GCM)</span>
+              <span class="metric-value c-cyan">SEALED</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Live Trade Gate</span>
+              <span class="metric-value c-yellow">OFF · LOCKED</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Compact Status / Activity Card -->
+        <article class="glass-card card-pad activity-card">
+          <div class="activity-top">
+            <div class="card-header" style="margin-bottom: 0;">
+              <span>Neural Activity</span>
+            </div>
+            <div class="eq-bars" id="eq-bars" aria-hidden="true">
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+              <div class="eq-bar"></div>
+            </div>
+          </div>
+          <div class="activity-log" id="activity-log">
+            <div class="act-line">
+              <span class="act-time">00:02</span>
+              <span class="act-text">eBPF / procfs telemetry heartbeat nominal</span>
+            </div>
+            <div class="act-line">
+              <span class="act-time">00:02</span>
+              <span class="act-text">Vector memory RRF index synced locally</span>
+            </div>
+            <div class="act-line">
+              <span class="act-time">00:03</span>
+              <span class="act-text">Standing by for voice or terminal input</span>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- ==================== BOTTOM INTERACTION DOCK ==================== -->
+    <footer class="bottom-bar hud-interactive">
+      <div class="mode-dock" role="group" aria-label="KAELOX neural state modes">
+        <button class="mode-btn active" type="button" data-mode="IDLE">
+          <span class="dot cyan"></span>Idle
+        </button>
+        <button class="mode-btn" type="button" data-mode="LISTENING">
+          <span class="dot green"></span>Listening
+        </button>
+        <button class="mode-btn" type="button" data-mode="THINKING">
+          <span class="dot purple"></span>Thinking
+        </button>
+        <button class="mode-btn" type="button" data-mode="SPEAKING">
+          <span class="dot magenta"></span>Speaking
+        </button>
+        <div class="dock-sep"></div>
+        <button class="ctrl-btn" type="button" id="pause-btn">Pause</button>
+      </div>
+      <span class="hint-key">KEYS: 1-4 MODES · SPACE PAUSE · MOVE MOUSE FOR PARALLAX</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* -------------------------------------------------------------------
+         1. MODE PROFILES — smooth interpolated visual & telemetry parameters
+         ------------------------------------------------------------------- */
+      const MODES = {
+        IDLE: {
+          label: "CORE · IDLE",
+          topStatus: "SYSTEM ONLINE",
+          accent: "#00e5ff",
+          glow: "rgba(0, 229, 255, 0.28)",
+          rotSpeed: 0.14,
+          corePulseFreq: 1.6,
+          coreIntensity: 0.92,
+          coreWidth: 1.0,
+          branchReach: 1.0,
+          swayAmp: 0.035,
+          particleSpeed: 0.26,
+          particleFlow: 1,       // +1 outward, -1 inward
+          eqEnergy: 0.22,
+          kpiHero: 98.4,
+          kpiTag: "NOMINAL",
+          kpiSub: "Core-to-swarm synaptic alignment",
+          tps: 64.2,
+          lat: 11,
+          cpuBase: 21,
+          gpuBase: 36,
+          vramBase: 6.4,
+          tempBase: 54,
+          agents: { planner: "STANDBY", coder: "READY", sec: "GUARD", mem: "INDEXED", comm: "GATED", res: "READY" },
+          log: "Core idle · monitoring local telemetry & wake word",
+        },
+        LISTENING: {
+          label: "AUDIO · LISTENING",
+          topStatus: "MIC CAPTURE ACTIVE",
+          accent: "#00e676",
+          glow: "rgba(0, 230, 118, 0.30)",
+          rotSpeed: 0.24,
+          corePulseFreq: 2.9,
+          coreIntensity: 1.12,
+          coreWidth: 1.24,
+          branchReach: 0.96,
+          swayAmp: 0.055,
+          particleSpeed: 0.58,
+          particleFlow: -1,      // pull inward toward core
+          eqEnergy: 0.68,
+          kpiHero: 99.1,
+          kpiTag: "ATTENTIVE",
+          kpiSub: "Streaming acoustic energy into Whisper STT",
+          tps: 78.6,
+          lat: 9,
+          cpuBase: 29,
+          gpuBase: 48,
+          vramBase: 7.2,
+          tempBase: 58,
+          agents: { planner: "PRIMING", coder: "READY", sec: "GUARD", mem: "RECALL", comm: "LISTEN", res: "READY" },
+          log: "Listening · inward synapse stream active (EN/HI/Hinglish)",
+        },
+        THINKING: {
+          label: "SWARM · THINKING",
+          topStatus: "DEEP REASONING",
+          accent: "#b36bff",
+          glow: "rgba(155, 81, 255, 0.34)",
+          rotSpeed: 0.58,
+          corePulseFreq: 4.1,
+          coreIntensity: 1.28,
+          coreWidth: 1.12,
+          branchReach: 1.12,
+          swayAmp: 0.08,
+          particleSpeed: 0.95,
+          particleFlow: 1,
+          eqEnergy: 0.54,
+          kpiHero: 99.6,
+          kpiTag: "SYNTHESIZING",
+          kpiSub: "Multi-agent DAG & hybrid memory traversal",
+          tps: 112.4,
+          lat: 16,
+          cpuBase: 64,
+          gpuBase: 86,
+          vramBase: 10.1,
+          tempBase: 71,
+          agents: { planner: "ACTIVE", coder: "DRAFTING", sec: "VERIFY", mem: "SEARCH", comm: "HOLD", res: "DEBATE" },
+          log: "Swarm reasoning · 6 specialists collaborating on DAG",
+        },
+        SPEAKING: {
+          label: "VOICE · SPEAKING",
+          topStatus: "TTS SYNTHESIS LIVE",
+          accent: "#ff2e97",
+          glow: "rgba(255, 46, 151, 0.32)",
+          rotSpeed: 0.32,
+          corePulseFreq: 3.4,
+          coreIntensity: 1.38,
+          coreWidth: 1.48,
+          branchReach: 1.08,
+          swayAmp: 0.072,
+          particleSpeed: 0.78,
+          particleFlow: 1,
+          eqEnergy: 0.96,
+          kpiHero: 99.3,
+          kpiTag: "BROADCAST",
+          kpiSub: "Resonant local TTS waveform (barge-in armed)",
+          tps: 91.8,
+          lat: 12,
+          cpuBase: 41,
+          gpuBase: 62,
+          vramBase: 8.6,
+          tempBase: 63,
+          agents: { planner: "DONE", coder: "READY", sec: "GUARD", mem: "LOGGING", comm: "OUTPUT", res: "DONE" },
+          log: "Speaking · radiating vocal cadence outward from core",
+        },
+      };
+
+      // Multi-color dendrite spectrum requested by user
+      const DENDRITE_PALETTE = [
+        [0, 238, 255],   // cyan
+        [41, 121, 255],  // electric blue
+        [0, 230, 118],   // green
+        [255, 229, 59],  // yellow
+        [255, 140, 26],  // orange
+        [255, 46, 151],  // magenta
+        [155, 81, 255],  // purple
+      ];
+
+      /* -------------------------------------------------------------------
+         2. STATE & REDUCED-MOTION / PAUSE HANDLING
+         ------------------------------------------------------------------- */
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let currentModeKey = "IDLE";
+      let isPaused = prefersReducedMotion.matches;
+
+      // Smoothly interpolated visual parameters
+      const animState = {
+        rotSpeed: MODES.IDLE.rotSpeed,
+        corePulseFreq: MODES.IDLE.corePulseFreq,
+        coreIntensity: MODES.IDLE.coreIntensity,
+        coreWidth: MODES.IDLE.coreWidth,
+        branchReach: MODES.IDLE.branchReach,
+        swayAmp: MODES.IDLE.swayAmp,
+        particleSpeed: MODES.IDLE.particleSpeed,
+        particleFlow: MODES.IDLE.particleFlow,
+        eqEnergy: MODES.IDLE.eqEnergy,
+        kpiHero: MODES.IDLE.kpiHero,
+      };
+
+      let yaw = 0.25;
+      let pitch = 0.14;
+      let mouseTargetX = 0;
+      let mouseTargetY = 0;
+      let mouseX = 0;
+      let mouseY = 0;
+      let simTime = 0;
+      let lastFrame = performance.now();
+
+      /* -------------------------------------------------------------------
+         3. CANVAS SETUP + CACHED BACKDROP & GLOW SPRITES (high FPS!)
+         ------------------------------------------------------------------- */
+      const canvas = document.getElementById("neural-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const bgCache = document.createElement("canvas");
+      const bgCtx = bgCache.getContext("2d");
+
+      let viewW = 1280;
+      let viewH = 720;
+      let dpr = 1;
+
+      // Pre-rendered radial glow sprites for zero shadowBlur cost at 60fps
+      function makeGlowSprite(rgb, size = 64) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        const g = c.getContext("2d");
+        const r = size / 2;
+        const grad = g.createRadialGradient(r, r, 0, r, r, r);
+        grad.addColorStop(0.0, `rgba(255, 255, 255, 0.98)`);
+        grad.addColorStop(0.18, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.92)`);
+        grad.addColorStop(0.45, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.34)`);
+        grad.addColorStop(1.0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+        g.fillStyle = grad;
+        g.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      const glowSprites = DENDRITE_PALETTE.map((rgb) => makeGlowSprite(rgb, 64));
+      const coreSprite = makeGlowSprite([95, 210, 255], 128);
+
+      // Ambient distant star dust coordinates
+      const starDust = Array.from({ length: 130 }, (_, i) => {
+        const s = Math.sin(i * 12.9898) * 43758.5453;
+        const rx = s - Math.floor(s);
+        const s2 = Math.sin(i * 78.233) * 43758.5453;
+        const ry = s2 - Math.floor(s2);
+        return {
+          nx: rx,
+          ny: ry,
+          r: 0.6 + (i % 4) * 0.42,
+          alpha: 0.14 + (i % 5) * 0.06,
+          tint: DENDRITE_PALETTE[i % DENDRITE_PALETTE.length],
+        };
+      });
+
+      function rebuildBackdropCache() {
+        bgCache.width = Math.max(1, Math.floor(viewW * dpr));
+        bgCache.height = Math.max(1, Math.floor(viewH * dpr));
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        bgCtx.fillStyle = "#02040a";
+        bgCtx.fillRect(0, 0, viewW, viewH);
+
+        const cx = viewW * 0.5;
+        const cy = viewH * 0.48;
+        const maxR = Math.min(viewW, viewH) * 0.55;
+
+        // Soft obsidian-to-electric-blue ambient central nebula
+        const neb = bgCtx.createRadialGradient(cx, cy, maxR * 0.04, cx, cy, maxR * 1.15);
+        neb.addColorStop(0.0, "rgba(0, 128, 255, 0.22)");
+        neb.addColorStop(0.32, "rgba(10, 48, 122, 0.16)");
+        neb.addColorStop(0.65, "rgba(4, 14, 38, 0.10)");
+        neb.addColorStop(1.0, "rgba(2, 4, 10, 0)");
+        bgCtx.fillStyle = neb;
+        bgCtx.fillRect(0, 0, viewW, viewH);
+
+        // Edge glow strips (subtle TV HUD frame luminance)
+        const topGlow = bgCtx.createLinearGradient(0, 0, 0, viewH * 0.18);
+        topGlow.addColorStop(0, "rgba(0, 170, 255, 0.12)");
+        topGlow.addColorStop(1, "rgba(0, 170, 255, 0)");
+        bgCtx.fillStyle = topGlow;
+        bgCtx.fillRect(0, 0, viewW, viewH * 0.18);
+
+        const botGlow = bgCtx.createLinearGradient(0, viewH, 0, viewH * 0.82);
+        botGlow.addColorStop(0, "rgba(0, 140, 255, 0.10)");
+        botGlow.addColorStop(1, "rgba(0, 140, 255, 0)");
+        bgCtx.fillStyle = botGlow;
+        bgCtx.fillRect(0, viewH * 0.82, viewW, viewH * 0.18);
+
+        // Subtle orbital perspective crosshair grid behind sphere
+        bgCtx.save();
+        bgCtx.strokeStyle = "rgba(0, 212, 255, 0.06)";
+        bgCtx.lineWidth = 1;
+        bgCtx.beginPath();
+        bgCtx.arc(cx, cy, maxR * 0.62, 0, Math.PI * 2);
+        bgCtx.stroke();
+        bgCtx.setLineDash([3, 8]);
+        bgCtx.beginPath();
+        bgCtx.arc(cx, cy, maxR * 0.80, 0, Math.PI * 2);
+        bgCtx.stroke();
+        bgCtx.setLineDash([]);
+        bgCtx.beginPath();
+        bgCtx.moveTo(cx - maxR * 0.92, cy);
+        bgCtx.lineTo(cx + maxR * 0.92, cy);
+        bgCtx.stroke();
+        bgCtx.restore();
+
+        // Ambient faint starfield dust
+        for (const st of starDust) {
+          bgCtx.fillStyle = `rgba(${st.tint[0]}, ${st.tint[1]}, ${st.tint[2]}, ${st.alpha})`;
+          bgCtx.beginPath();
+          bgCtx.arc(st.nx * viewW, st.ny * viewH, st.r, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+      }
+
+      function handleResize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        canvas.width = Math.max(1, Math.floor(viewW * dpr));
+        canvas.height = Math.max(1, Math.floor(viewH * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        rebuildBackdropCache();
+        if (isPaused) renderFrame(simTime);
+      }
+
+      /* -------------------------------------------------------------------
+         4. PROCEDURAL 3D NEURAL SPHERE: BRANCHING DENDRITES & SYNAPSES
+         ------------------------------------------------------------------- */
+      // Deterministic PRNG so the neural tree is balanced and repeatable
+      let seed = 42071;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+
+      function normalize(v) {
+        const len = Math.hypot(v[0], v[1], v[2]) || 1;
+        return [v[0] / len, v[1] / len, v[2] / len];
+      }
+
+      function jitterDir(dir, amt) {
+        return normalize([
+          dir[0] + (rand() - 0.5) * amt,
+          dir[1] + (rand() - 0.5) * amt,
+          dir[2] + (rand() - 0.5) * amt,
+        ]);
+      }
+
+      const branches = [];       // { x0,y0,z0, x1,y1,z1, colorIdx, width, depth, phase }
+      const tipNodes = [];       // { x,y,z, colorIdx, size, phase }
+      const pathTracks = [];     // array of polyline vertex arrays for synapse travelers
+
+      const TRUNK_COUNT = 52;
+      const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+      function growBranch(start, dir, length, depth, colorIdx, width, track) {
+        const mid = [
+          start[0] + dir[0] * length * 0.52 + (rand() - 0.5) * length * 0.22,
+          start[1] + dir[1] * length * 0.52 + (rand() - 0.5) * length * 0.22,
+          start[2] + dir[2] * length * 0.52 + (rand() - 0.5) * length * 0.22,
+        ];
+        const end = [
+          start[0] + dir[0] * length,
+          start[1] + dir[1] * length,
+          start[2] + dir[2] * length,
+        ];
+
+        const phase = rand() * Math.PI * 2;
+        branches.push({
+          x0: start[0], y0: start[1], z0: start[2],
+          xm: mid[0],   ym: mid[1],   zm: mid[2],
+          x1: end[0],   y1: end[1],   z1: end[2],
+          colorIdx,
+          width,
+          depth,
+          phase,
+        });
+
+        const nextTrack = track.concat([end]);
+
+        if (depth >= 2) {
+          tipNodes.push({
+            x: end[0], y: end[1], z: end[2],
+            colorIdx,
+            size: 4.5 + rand() * 5.2,
+            phase: rand() * Math.PI * 2,
+          });
+          pathTracks.push({ pts: nextTrack, colorIdx });
+          return;
+        }
+
+        const kids = depth === 0 ? 2 : (rand() > 0.35 ? 2 : 1);
+        for (let k = 0; k < kids; k++) {
+          const childDir = jitterDir(dir, depth === 0 ? 0.85 : 1.05);
+          // slight radial push so dendrites bloom gracefully outward
+          const outward = normalize(end);
+          const mixed = normalize([
+            childDir[0] * 0.65 + outward[0] * 0.35,
+            childDir[1] * 0.65 + outward[1] * 0.35,
+            childDir[2] * 0.65 + outward[2] * 0.35,
+          ]);
+          growBranch(end, mixed, length * (0.64 + rand() * 0.16), depth + 1, colorIdx, width * 0.62, nextTrack);
+        }
+      }
+
+      // Build Fibonacci-distributed trunks across sphere surface
+      for (let i = 0; i < TRUNK_COUNT; i++) {
+        const y = 1 - (i / (TRUNK_COUNT - 1)) * 2;
+        const radiusAtY = Math.sqrt(Math.max(0, 1 - y * y));
+        const theta = GOLDEN_ANGLE * i;
+        const dir = normalize([
+          Math.cos(theta) * radiusAtY,
+          y,
+          Math.sin(theta) * radiusAtY,
+        ]);
+        // Pick color smoothly by azimuth + slight variety so all 7 colors radiate beautifully
+        const colorIdx = Math.floor(((theta % (Math.PI * 2)) / (Math.PI * 2)) * DENDRITE_PALETTE.length) % DENDRITE_PALETTE.length;
+        const innerR = 0.22 + rand() * 0.12;
+        const start = [dir[0] * innerR, dir[1] * innerR, dir[2] * innerR];
+        growBranch(start, dir, 0.34 + rand() * 0.14, 0, colorIdx, 2.3 + rand() * 0.9, [start]);
+      }
+
+      // Outer cortical mesh shell points & faint interconnections
+      const shellNodes = [];
+      for (let i = 0; i < 64; i++) {
+        const y = 1 - (i / 63) * 2;
+        const rY = Math.sqrt(Math.max(0, 1 - y * y));
+        const th = GOLDEN_ANGLE * i * 1.618 + 0.5;
+        const rad = 0.92 + (rand() - 0.5) * 0.14;
+        shellNodes.push({
+          x: Math.cos(th) * rY * rad,
+          y: y * rad,
+          z: Math.sin(th) * rY * rad,
+          colorIdx: i % DENDRITE_PALETTE.length,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+
+      // Synapse traveling particles along dendrite tracks
+      const synapseParticles = [];
+      for (let i = 0; i < 190; i++) {
+        const tr = pathTracks[i % pathTracks.length];
+        synapseParticles.push({
+          track: tr,
+          t: rand(),
+          speed: 0.22 + rand() * 0.45,
+          size: 7 + rand() * 11,
+        });
+      }
+
+      // Free-floating inner plasma motes orbiting core
+      const coreMotes = Array.from({ length: 46 }, () => ({
+        angle: rand() * Math.PI * 2,
+        y: (rand() - 0.5) * 1.45,
+        radius: 0.06 + rand() * 0.22,
+        speed: 0.4 + rand() * 0.9,
+        size: 6 + rand() * 10,
+        colorIdx: Math.floor(rand() * 2), // cyan & blue
+      }));
+
+      /* -------------------------------------------------------------------
+         5. 3D ROTATION & PERSPECTIVE PROJECTION
+         ------------------------------------------------------------------- */
+      function project(x, y, z, cosY, sinY, cosX, sinX, scale, cx, cy) {
+        // Yaw (Y axis)
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        // Pitch (X axis)
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+
+        const fov = 2.9;
+        const persp = fov / (fov + z2 + 0.65);
+        return {
+          sx: cx + x1 * scale * persp,
+          sy: cy + y2 * scale * persp,
+          z: z2,
+          persp,
+        };
+      }
+
+      /* -------------------------------------------------------------------
+         6. MAIN RENDERER (60fps additive sci-fi glow)
+         ------------------------------------------------------------------- */
+      function renderFrame(t) {
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        // Fast cached backdrop blit
+        ctx.drawImage(bgCache, 0, 0, viewW, viewH);
+
+        const cx = viewW * 0.5 + mouseX * 14;
+        const cy = viewH * 0.48 + mouseY * 10;
+        const sphereScale = Math.min(viewW, viewH) * 0.34 * animState.branchReach;
+
+        const curYaw = yaw + mouseX * 0.34;
+        const curPitch = pitch + mouseY * 0.24;
+        const cosY = Math.cos(curYaw);
+        const sinY = Math.sin(curYaw);
+        const cosX = Math.cos(curPitch);
+        const sinX = Math.sin(curPitch);
+
+        const corePulse = 0.86 + Math.sin(t * animState.corePulseFreq) * 0.14;
+        const activeEnergy = corePulse * animState.coreIntensity;
+
+        // Subtle outer orbital HUD ring tilted in 3D space
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 0.04 + mouseX * 0.08);
+        ctx.scale(1, 0.32 + Math.abs(mouseY) * 0.08);
+        ctx.strokeStyle = `rgba(0, 229, 255, ${0.18 * corePulse})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.arc(0, 0, sphereScale * 1.18, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Additive glow mode for core, dendrites & synapse sparks
+        ctx.globalCompositeOperation = "lighter";
+
+        // --- A. Soft spherical atmospheric halo around core ---
+        const haloR = sphereScale * 0.72 * corePulse;
+        ctx.globalAlpha = Math.min(0.65, 0.38 * activeEnergy);
+        ctx.drawImage(coreSprite, cx - haloR, cy - haloR, haloR * 2, haloR * 2);
+
+        // --- B. Depth-sorted projecting dendrites ---
+        const projectedBranches = new Array(branches.length);
+        for (let i = 0; i < branches.length; i++) {
+          const b = branches[i];
+          const sway = Math.sin(t * 1.3 + b.phase) * animState.swayAmp;
+          const p0 = project(b.x0, b.y0, b.z0, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+          const pm = project(b.xm + sway * 0.5, b.ym + sway * 0.35, b.zm, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+          const p1 = project(b.x1 + sway, b.y1 + sway * 0.6, b.z1, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+          projectedBranches[i] = { b, p0, pm, p1, z: (p0.z + p1.z) * 0.5 };
+        }
+        projectedBranches.sort((a, b) => b.z - a.z);
+
+        ctx.lineCap = "round";
+        for (let i = 0; i < projectedBranches.length; i++) {
+          const item = projectedBranches[i];
+          const { b, p0, pm, p1, z } = item;
+          const rgb = DENDRITE_PALETTE[b.colorIdx];
+          const depthFactor = Math.max(0.22, Math.min(1.0, (1.35 - z) * 0.54));
+          const wave = 0.80 + Math.sin(t * 2.1 + b.phase) * 0.20;
+          const alpha = depthFactor * wave * (b.depth === 0 ? 0.62 : b.depth === 1 ? 0.56 : 0.48);
+
+          // Outer colored halo stroke
+          ctx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha * 0.52})`;
+          ctx.lineWidth = (b.width * 2.4) * p1.persp;
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.quadraticCurveTo(pm.sx, pm.sy, p1.sx, p1.sy);
+          ctx.stroke();
+
+          // Crisp luminous inner fiber
+          ctx.strokeStyle = `rgba(${Math.min(255, rgb[0] + 70)}, ${Math.min(255, rgb[1] + 70)}, ${Math.min(255, rgb[2] + 70)}, ${Math.min(0.95, alpha * 1.15)})`;
+          ctx.lineWidth = Math.max(0.65, b.width * 0.72 * p1.persp);
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.quadraticCurveTo(pm.sx, pm.sy, p1.sx, p1.sy);
+          ctx.stroke();
+        }
+
+        // --- C. Outer faint synaptic shell nodes ---
+        for (let i = 0; i < shellNodes.length; i++) {
+          const n = shellNodes[i];
+          const p = project(n.x, n.y, n.z, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+          const d = Math.max(0.18, Math.min(1, (1.4 - p.z) * 0.5));
+          const tw = 0.55 + Math.sin(t * 2.4 + n.phase) * 0.45;
+          const sz = (5 + d * 6) * p.persp;
+          ctx.globalAlpha = d * tw * 0.52;
+          ctx.drawImage(glowSprites[n.colorIdx], p.sx - sz, p.sy - sz, sz * 2, sz * 2);
+        }
+
+        // --- D. Glowing dendrite tip bulbs ---
+        for (let i = 0; i < tipNodes.length; i++) {
+          const tip = tipNodes[i];
+          const sway = Math.sin(t * 1.3 + tip.phase) * animState.swayAmp;
+          const p = project(tip.x + sway, tip.y + sway * 0.6, tip.z, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+          const d = Math.max(0.24, Math.min(1, (1.4 - p.z) * 0.54));
+          const tw = 0.68 + Math.sin(t * 2.8 + tip.phase) * 0.32;
+          const sz = tip.size * p.persp * (0.9 + corePulse * 0.18);
+          ctx.globalAlpha = d * tw * 0.82;
+          ctx.drawImage(glowSprites[tip.colorIdx], p.sx - sz, p.sy - sz, sz * 2, sz * 2);
+        }
+
+        // --- E. Bright VERTICAL pulsing blue-white ENERGY CORE (pole-to-pole) ---
+        const coreTop = project(0, -0.92, 0, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+        const coreBot = project(0, 0.92, 0, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+
+        // Wide blue plasma aura column
+        ctx.globalAlpha = Math.min(0.95, 0.66 * activeEnergy);
+        const colGrad = ctx.createLinearGradient(coreTop.sx, coreTop.sy, coreBot.sx, coreBot.sy);
+        colGrad.addColorStop(0.0, "rgba(0, 140, 255, 0)");
+        colGrad.addColorStop(0.18, "rgba(0, 200, 255, 0.55)");
+        colGrad.addColorStop(0.5, "rgba(180, 240, 255, 0.96)");
+        colGrad.addColorStop(0.82, "rgba(0, 200, 255, 0.55)");
+        colGrad.addColorStop(1.0, "rgba(0, 140, 255, 0)");
+
+        ctx.strokeStyle = colGrad;
+        ctx.lineWidth = (28 + Math.sin(t * animState.corePulseFreq * 1.1) * 7) * animState.coreWidth;
+        ctx.beginPath();
+        ctx.moveTo(coreTop.sx, coreTop.sy);
+        ctx.lineTo(coreBot.sx, coreBot.sy);
+        ctx.stroke();
+
+        // Mid cyan filament beam
+        ctx.strokeStyle = colGrad;
+        ctx.lineWidth = 10.5 * animState.coreWidth * corePulse;
+        ctx.beginPath();
+        ctx.moveTo(coreTop.sx, coreTop.sy);
+        ctx.lineTo(coreBot.sx, coreBot.sy);
+        ctx.stroke();
+
+        // Undulating hot white-blue core spine
+        ctx.globalAlpha = Math.min(1, 0.92 * corePulse);
+        ctx.strokeStyle = "#f2fbff";
+        ctx.lineWidth = 3.2 * animState.coreWidth;
+        ctx.beginPath();
+        const segs = 22;
+        for (let s = 0; s <= segs; s++) {
+          const u = s / segs;
+          const vy = -0.78 + u * 1.56;
+          const env = Math.sin(u * Math.PI);
+          const wx = Math.sin(u * 9 - t * animState.corePulseFreq * 2.2) * 0.022 * env * animState.coreWidth;
+          const wz = Math.cos(u * 8 + t * animState.corePulseFreq * 1.8) * 0.022 * env * animState.coreWidth;
+          const pt = project(wx, vy, wz, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+          if (s === 0) ctx.moveTo(pt.sx, pt.sy);
+          else ctx.lineTo(pt.sx, pt.sy);
+        }
+        ctx.stroke();
+
+        // Bright central singularity flare
+        const singSz = sphereScale * 0.34 * corePulse * animState.coreWidth;
+        ctx.globalAlpha = Math.min(1, 0.78 * activeEnergy);
+        ctx.drawImage(coreSprite, cx - singSz, cy - singSz, singSz * 2, singSz * 2);
+
+        // Inner plasma motes spiraling up/down vertical core
+        for (let i = 0; i < coreMotes.length; i++) {
+          const m = coreMotes[i];
+          const ang = m.angle + t * m.speed * (currentModeKey === "THINKING" ? 2.1 : 1.0);
+          const my = m.y * Math.sin(t * 0.65 + i);
+          const mr = m.radius * (0.45 + 0.55 * (1 - Math.abs(my)));
+          const p = project(Math.cos(ang) * mr, my, Math.sin(ang) * mr, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+          const sz = m.size * p.persp;
+          ctx.globalAlpha = 0.72 * corePulse;
+          ctx.drawImage(glowSprites[m.colorIdx], p.sx - sz, p.sy - sz, sz * 2, sz * 2);
+        }
+
+        // --- F. Traveling synapse energy particles along dendrites ---
+        for (let i = 0; i < synapseParticles.length; i++) {
+          const sp = synapseParticles[i];
+          const pts = sp.track.pts;
+          const maxIdx = pts.length - 1;
+          const pos = sp.t * maxIdx;
+          const idx = Math.min(maxIdx - 1, Math.floor(pos));
+          const frac = pos - idx;
+          const a = pts[idx];
+          const b = pts[idx + 1];
+          const px = a[0] + (b[0] - a[0]) * frac;
+          const py = a[1] + (b[1] - a[1]) * frac;
+          const pz = a[2] + (b[2] - a[2]) * frac;
+
+          const proj = project(px, py, pz, cosY, sinY, cosX, sinX, sphereScale, cx, cy);
+          const depthA = Math.max(0.28, Math.min(1, (1.4 - proj.z) * 0.55));
+          const sz = sp.size * proj.persp * (0.85 + 0.25 * Math.sin(t * 4 + i));
+          ctx.globalAlpha = depthA * 0.92;
+          ctx.drawImage(glowSprites[sp.track.colorIdx], proj.sx - sz, proj.sy - sz, sz * 2, sz * 2);
+        }
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      }
+
+      /* -------------------------------------------------------------------
+         7. UI TELEMETRY, SPARKLINE, EQ BARS & CLOCK
+         ------------------------------------------------------------------- */
+      const sparkHistory = Array.from({ length: 24 }, (_, i) => 96.8 + Math.sin(i * 0.45) * 0.8 + (i / 24) * 1.4);
+      const eqBars = Array.from(document.querySelectorAll("#eq-bars .eq-bar"));
+      const activityLogEl = document.getElementById("activity-log");
+      const logEntries = [
+        { t: "00:02", msg: "eBPF / procfs telemetry heartbeat nominal" },
+        { t: "00:02", msg: "Vector memory RRF index synced locally" },
+        { t: "00:03", msg: "Standing by for voice or terminal input" },
+      ];
+
+      function formatClock(d) {
+        return d.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      }
+      function formatShortTime(d) {
+        return d.toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit" });
+      }
+      function updateClock() {
+        const now = new Date();
+        document.getElementById("hud-clock").textContent = formatClock(now);
+        const dateStr = now.toLocaleDateString([], { month: "short", day: "2-digit", year: "numeric" }).toUpperCase().replace(",", " ·");
+        document.getElementById("hud-date").textContent = dateStr;
+      }
+
+      function pushActivity(msg) {
+        logEntries.push({ t: formatShortTime(new Date()), msg });
+        if (logEntries.length > 3) logEntries.shift();
+        activityLogEl.innerHTML = "";
+        for (const item of logEntries) {
+          const row = document.createElement("div");
+          row.className = "act-line";
+          const tm = document.createElement("span");
+          tm.className = "act-time";
+          tm.textContent = item.t;
+          const tx = document.createElement("span");
+          tx.className = "act-text";
+          tx.textContent = item.msg;
+          row.append(tm, tx);
+          activityLogEl.appendChild(row);
+        }
+      }
+
+      function updateSparkline(val) {
+        sparkHistory.push(val);
+        if (sparkHistory.length > 24) sparkHistory.shift();
+        const w = 260, h = 44, pad = 4;
+        const min = Math.min(...sparkHistory) - 0.5;
+        const max = Math.max(...sparkHistory) + 0.5;
+        const span = Math.max(1, max - min);
+        const pts = sparkHistory.map((v, i) => {
+          const x = (i / (sparkHistory.length - 1)) * (w - pad * 2) + pad;
+          const y = h - pad - ((v - min) / span) * (h - pad * 2);
+          return [x, y];
+        });
+        const lineStr = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+        const areaStr = `${pts[0][0].toFixed(1)},${h} ${lineStr} ${pts[pts.length - 1][0].toFixed(1)},${h}`;
+        document.getElementById("spark-line").setAttribute("points", lineStr);
+        document.getElementById("spark-area").setAttribute("points", areaStr);
+        const last = pts[pts.length - 1];
+        document.getElementById("spark-dot").setAttribute("cx", last[0].toFixed(1));
+        document.getElementById("spark-dot").setAttribute("cy", last[1].toFixed(1));
+      }
+
+      function updateTelemetryReadouts() {
+        const m = MODES[currentModeKey];
+        const j = () => (Math.random() - 0.5) * 2;
+
+        const hero = Math.min(99.9, Math.max(92.0, m.kpiHero + j() * 0.25));
+        const cpu = Math.min(98, Math.max(8, m.cpuBase + j() * 3.8));
+        const gpu = Math.min(99, Math.max(10, m.gpuBase + j() * 4.2));
+        const vram = Math.min(11.8, Math.max(3.2, m.vramBase + j() * 0.2));
+        const temp = Math.round(m.tempBase + j() * 1.4);
+        const ram = (11.2 + (cpu / 100) * 6.5 + j() * 0.3).toFixed(1);
+        const lat = Math.max(6, Math.round(m.lat + j() * 2));
+        const tps = (m.tps + j() * 2.4).toFixed(1);
+
+        document.getElementById("kpi-hero-val").textContent = hero.toFixed(1);
+        document.getElementById("kpi-tps").textContent = tps;
+        document.getElementById("kpi-lat").textContent = `${lat} ms`;
+        document.getElementById("top-latency").textContent = `${lat}ms`;
+        document.getElementById("m-cpu").textContent = `${cpu.toFixed(1)}%`;
+        document.getElementById("m-ram").textContent = `${ram} / 32 GB`;
+        document.getElementById("m-gpu").textContent = `${Math.round(gpu)}%`;
+        document.getElementById("m-vram").textContent = `${vram.toFixed(1)} / 12 GB`;
+        document.getElementById("m-temp").textContent = `${temp} °C`;
+
+        updateSparkline(hero);
+      }
+
+      function applyMode(modeKey) {
+        if (!MODES[modeKey]) return;
+        currentModeKey = modeKey;
+        const m = MODES[modeKey];
+
+        document.documentElement.style.setProperty("--mode-accent", m.accent);
+        document.documentElement.style.setProperty("--mode-glow", m.glow);
+
+        document.getElementById("top-status-label").textContent = m.topStatus;
+        document.getElementById("center-mode-text").textContent = m.label;
+        document.getElementById("kpi-tag").textContent = m.kpiTag;
+        document.getElementById("kpi-sublabel").textContent = m.kpiSub;
+
+        document.getElementById("top-mode-dot").style.background = m.accent;
+        document.getElementById("top-mode-dot").style.boxShadow = `0 0 9px ${m.accent}`;
+        document.getElementById("center-mode-dot").style.background = m.accent;
+        document.getElementById("center-mode-dot").style.boxShadow = `0 0 9px ${m.accent}`;
+
+        // Update sparkline accent color dynamically
+        document.getElementById("spark-line").setAttribute("stroke", m.accent);
+        document.getElementById("spark-dot").setAttribute("stroke", m.accent);
+
+        // Agent role statuses
+        document.getElementById("a-planner").textContent = m.agents.planner;
+        document.getElementById("a-coder").textContent = m.agents.coder;
+        document.getElementById("a-sec").textContent = m.agents.sec;
+        document.getElementById("a-mem").textContent = m.agents.mem;
+        document.getElementById("a-comm").textContent = m.agents.comm;
+        document.getElementById("a-res").textContent = m.agents.res;
+
+        document.querySelectorAll(".mode-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === modeKey);
+        });
+
+        pushActivity(m.log);
+        updateTelemetryReadouts();
+        if (isPaused) renderFrame(simTime);
+      }
+
+      /* -------------------------------------------------------------------
+         8. 60FPS ANIMATION LOOP
+         ------------------------------------------------------------------- */
+      function lerp(a, b, f) {
+        return a + (b - a) * f;
+      }
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+
+        const target = MODES[currentModeKey];
+        const blend = Math.min(1, dt * 3.8);
+
+        // Smooth interpolation of mode parameters
+        animState.rotSpeed = lerp(animState.rotSpeed, target.rotSpeed, blend);
+        animState.corePulseFreq = lerp(animState.corePulseFreq, target.corePulseFreq, blend);
+        animState.coreIntensity = lerp(animState.coreIntensity, target.coreIntensity, blend);
+        animState.coreWidth = lerp(animState.coreWidth, target.coreWidth, blend);
+        animState.branchReach = lerp(animState.branchReach, target.branchReach, blend);
+        animState.swayAmp = lerp(animState.swayAmp, target.swayAmp, blend);
+        animState.particleSpeed = lerp(animState.particleSpeed, target.particleSpeed, blend);
+        animState.particleFlow = lerp(animState.particleFlow, target.particleFlow, blend);
+        animState.eqEnergy = lerp(animState.eqEnergy, target.eqEnergy, blend);
+
+        // Smooth mouse parallax easing
+        mouseX = lerp(mouseX, mouseTargetX, Math.min(1, dt * 4.5));
+        mouseY = lerp(mouseY, mouseTargetY, Math.min(1, dt * 4.5));
+
+        if (!isPaused) {
+          simTime += dt;
+          yaw += dt * animState.rotSpeed;
+
+          // Advance synapse travelers smoothly along dendrites
+          const dirSign = animState.particleFlow >= 0 ? 1 : -1;
+          for (let i = 0; i < synapseParticles.length; i++) {
+            const sp = synapseParticles[i];
+            sp.t += dirSign * dt * sp.speed * animState.particleSpeed;
+            if (sp.t > 1) sp.t -= 1;
+            else if (sp.t < 0) sp.t += 1;
+          }
+
+          // Equalizer bars reactive cadence
+          for (let i = 0; i < eqBars.length; i++) {
+            const centerBoost = 1 - Math.abs(i - (eqBars.length - 1) / 2) / (eqBars.length * 0.65);
+            const wave = Math.abs(Math.sin(simTime * (4.5 + animState.eqEnergy * 4) + i * 0.72));
+            const s = Math.max(0.18, Math.min(1, (0.18 + wave * animState.eqEnergy * 0.92) * (0.65 + centerBoost * 0.45)));
+            eqBars[i].style.transform = `scaleY(${s.toFixed(3)})`;
+          }
+        }
+
+        renderFrame(simTime);
+        requestAnimationFrame(tick);
+      }
+
+      /* -------------------------------------------------------------------
+         9. EVENT LISTENERS & INITIALIZATION
+         ------------------------------------------------------------------- */
+      window.addEventListener("resize", handleResize);
+
+      window.addEventListener("pointermove", (e) => {
+        mouseTargetX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+        mouseTargetY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      }, { passive: true });
+
+      window.addEventListener("pointerleave", () => {
+        mouseTargetX = 0;
+        mouseTargetY = 0;
+      });
+
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => applyMode(btn.dataset.mode));
+      });
+
+      const pauseBtn = document.getElementById("pause-btn");
+      function syncPauseLabel() {
+        pauseBtn.textContent = isPaused ? "Play" : "Pause";
+      }
+      pauseBtn.addEventListener("click", () => {
+        isPaused = !isPaused;
+        syncPauseLabel();
+      });
+
+      prefersReducedMotion.addEventListener("change", (e) => {
+        isPaused = e.matches;
+        syncPauseLabel();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+        if (e.key === "1") applyMode("IDLE");
+        else if (e.key === "2") applyMode("LISTENING");
+        else if (e.key === "3") applyMode("THINKING");
+        else if (e.key === "4") applyMode("SPEAKING");
+        else if (e.key === " ") {
+          e.preventDefault();
+          isPaused = !isPaused;
+          syncPauseLabel();
+        }
+      });
+
+      syncPauseLabel();
+      handleResize();
+      updateClock();
+      updateTelemetryReadouts();
+      applyMode("IDLE");
+
+      setInterval(updateClock, 1000);
+      setInterval(() => {
+        if (!isPaused) updateTelemetryReadouts();
+      }, 1800);
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

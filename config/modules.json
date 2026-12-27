@@ -1,0 +1,137 @@
+{
+  "version": "0.1.0",
+  "local_only": true,
+  "modules": {
+    "live_cam": {
+      "enabled": false,
+      "consent_required": true,
+      "consent_granted": false,
+      "preferred_device": "cuda",
+      "target_gpu_profile": "RTX 4070 Ti (12 GB)",
+      "cpu_fallback": true,
+      "max_vram_mb": 4096,
+      "enhancer": "none",
+      "watermark_local_only": true,
+      "camera_index": 0,
+      "description": "Opt-in single-image face swap & live camera worker (adapted from hacksider/Deep-Live-Cam). Disabled by default."
+    },
+    "gods_eye": {
+      "enabled": true,
+      "allow_live_public_feeds": false,
+      "refresh_interval_secs": 30,
+      "default_layers": [
+        "satellites",
+        "flights",
+        "seismic",
+        "maritime",
+        "stations"
+      ],
+      "sensor_mode": "orbital",
+      "description": "Spatial intelligence 3D globe fed through the Rust <-> Python bridge with offline/mock fallback feeds (adapted from bilawalsidhu/gods-eye-view)."
+    },
+    "horizon_radar": {
+      "enabled": true,
+      "allow_live_rss": false,
+      "default_language": "en",
+      "supported_languages": [
+        "en",
+        "zh"
+      ],
+      "schedule": {
+        "enabled": false,
+        "cron": "0 8 * * *",
+        "interval_minutes": 1440,
+        "auto_speak_tts": false
+      },
+      "min_score": 6.0,
+      "max_items_per_brief": 6,
+      "active_profiles": [
+        "ai_systems",
+        "security_eng",
+        "global_tech"
+      ],
+      "description": "Profile-driven AI news radar & bilingual EN/ZH daily briefing worker (adapted from Thysrael/Horizon)."
+    },
+    "api_registry": {
+      "enabled": true,
+      "allow_live_calls": false,
+      "cache_ttl_secs": 3600,
+      "rate_limit_per_minute": 20,
+      "allowed_hosts": [
+        "api.open-meteo.com",
+        "api.frankfurter.app",
+        "wttr.in",
+        "api.dictionaryapi.dev",
+        "hacker-news.firebaseio.com",
+        "api.github.com",
+        "earthquake.usgs.gov",
+        "api.wheretheiss.at",
+        "en.wikipedia.org"
+      ],
+      "blocked_auth_bypass": true,
+      "description": "Local cached/searchable catalog of free public APIs (adapted from public-apis/public-apis) with explicit allowlist and rate-limit guard."
+    },
+    "redteam_lab": {
+      "enabled": false,
+      "consent_required": true,
+      "authorized_confirmed": false,
+      "local_only": true,
+      "allow_external_targets": false,
+      "allowed_target_scopes": [
+        "127.0.0.1",
+        "localhost",
+        "::1"
+      ],
+      "max_files_scanned": 200,
+      "badge": "LAB / AUTHORIZED ONLY",
+      "description": "Opt-in, disabled-by-default defensive security-lab worker strictly scoped to authorized local workspaces and loopback targets (threat modeling, OWASP/STRIDE checklists, static config hygiene & remediation reports; no external scanning or exploitation)."
+    },
+    "genui": {
+      "enabled": true,
+      "dialect": "kaelox-openui-lang",
+      "streaming": true,
+      "strict_zod_validation": true,
+      "plain_text_fallback": true,
+      "description": "OpenUI-Lang-inspired streaming Generative UI renderer & prompt engine (adapted from thesysdev/openui)."
+    },
+    "p2p_sync": {
+      "enabled": false,
+      "mdns_service": "_kaelox._tcp.local",
+      "transports": [
+        "libp2p_mdns",
+        "wireguard_lan"
+      ],
+      "encryption": "AES-256-GCM",
+      "cloud_relay": false,
+      "description": "Encrypted LAN/device synchronization (mDNS discovery + libp2p/WireGuard transport stubs, zero cloud relay)."
+    },
+    "local_learning": {
+      "enabled": true,
+      "cloud_egress": false,
+      "format": "alpaca_jsonl_offline",
+      "description": "Continuous local feedback & correction capture into offline LoRA JSONL dataset (zero cloud uploads)."
+    },
+    "openultron_pilot": {
+      "enabled": true,
+      "dry_run_default": true,
+      "require_confirmation_for_actions": true,
+      "no_analytics": true,
+      "no_auto_updater": true,
+      "never_learn_passwords": true,
+      "local_only": true,
+      "badge": "LOCAL PILOT · CONFIRM GATED",
+      "description": "Desktop/local automation skills-as-tools catalog, Teach-a-Task deterministic macro replay (no-LLM replay, secret-redacted), and structured tool-calling envelope (adapted from codeWithNitish01/OpenUltron)."
+    },
+    "trading_agents": {
+      "enabled": true,
+      "research_only": true,
+      "live_trading_enabled": false,
+      "allow_live_market_data": false,
+      "encrypted_emergency_backup_enabled": false,
+      "max_debate_rounds": 2,
+      "local_only": true,
+      "badge": "RESEARCH ONLY · NO LIVE TRADES",
+      "description": "Isolated multi-agent finance/market-research module (4 analysts, Bull vs Bear debate, thesis synthesizer, risk committee). Strictly research/risk/analysis only — ZERO live trade execution. Adapted from TauricResearch/TradingAgents."
+    }
+  }
+}

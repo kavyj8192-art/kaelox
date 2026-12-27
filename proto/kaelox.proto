@@ -1,0 +1,329 @@
+syntax = "proto3";
+
+package kaelox.v1;
+
+// ---------------------------------------------------------------------------
+// Kaelox Unified IPC / gRPC Contract
+// Shared across core-rust (Tokio daemon), agents-python (ML/Swarm layer),
+// and ui-tauri (Cockpit HUD).
+//
+// HTTP/JSON + WebSocket endpoints mirror these message shapes 1:1 so deployments
+// without protoc or behind local WebView IPC remain strongly typed.
+// ---------------------------------------------------------------------------
+
+enum PermissionTier {
+  PERMISSION_TIER_UNSPECIFIED = 0;
+  PERMISSION_TIER_ALLOWED = 1;
+  PERMISSION_TIER_CONFIRM_REQUIRED = 2;
+  PERMISSION_TIER_EXPLICIT_HIGH_IMPACT = 3;
+}
+
+enum EventSeverity {
+  EVENT_SEVERITY_UNSPECIFIED = 0;
+  EVENT_SEVERITY_DEBUG = 1;
+  EVENT_SEVERITY_INFO = 2;
+  EVENT_SEVERITY_WARN = 3;
+  EVENT_SEVERITY_ERROR = 4;
+  EVENT_SEVERITY_SECURITY = 5;
+}
+
+message KaeloxEvent {
+  string id = 1;
+  string correlation_id = 2;
+  string topic = 3;
+  string source = 4;
+  EventSeverity severity = 5;
+  int64 timestamp_ms = 6;
+  string payload_json = 7;
+}
+
+message HealthStatus {
+  string service = 1;
+  string version = 2;
+  bool healthy = 3;
+  uint64 uptime_secs = 4;
+  map<string, string> subsystems = 5;
+}
+
+// --- Hardware Telemetry & Dynamic Scaling ----------------------------------
+
+message TelemetrySnapshot {
+  int64 timestamp_ms = 1;
+  float cpu_percent = 2;
+  uint32 cpu_cores = 3;
+  uint64 ram_used_mb = 4;
+  uint64 ram_total_mb = 5;
+  bool gpu_available = 6;
+  string gpu_name = 7;
+  float gpu_util_percent = 8;
+  uint64 vram_used_mb = 9;
+  uint64 vram_total_mb = 10;
+  float thermal_celsius = 11;
+  string monitor_backend = 12; // "ebpf" | "procfs_fallback" | "sysinfo_fallback"
+  ScalingProfile scaling = 13;
+}
+
+message ScalingProfile {
+  string tier = 1;             // "performance" | "balanced" | "eco" | "thermal_throttle"
+  uint32 context_window = 2;
+  string quantization = 3;     // "Q8_0" | "Q5_K_M" | "Q4_K_M" | "Q3_K_S"
+  uint32 gpu_layers = 4;
+  uint32 max_parallel_agents = 5;
+  string recommended_model = 6;
+  string rationale = 7;
+}
+
+// --- Multi-Agent Swarm & Self-Healing Neural Graph -------------------------
+
+message AgentNode {
+  string id = 1;
+  string task_id = 2;
+  string agent_role = 3;       // planner|coder|security_auditor|memory_curator|comm_manager|research_analyst
+  string description = 4;
+  repeated string depends_on = 5;
+  string status = 6;           // pending|running|healed|failed|blocked_confirm|completed
+  uint32 attempt = 7;
+  bool idempotent = 8;
+  PermissionTier permission_tier = 9;
+  string output_summary = 10;
+  string fallback_strategy = 11;
+  double latency_ms = 12;
+}
+
+message ReasoningStep {
+  string step_id = 1;
+  string agent = 2;
+  string thought = 3;
+  string action = 4;
+  string observation = 5;
+}
+
+message SwarmRequest {
+  string prompt = 1;
+  string correlation_id = 2;
+  repeated string attachments = 3; // multimodal local refs (text/image/audio)
+  bool enable_council_review = 4;
+  bool allow_auto_heal = 5;
+  ScalingProfile scaling_hint = 6;
+}
+
+message CouncilVerdict {
+  string reviewer_agent = 1;
+  bool approved = 2;
+  string risk_level = 3;
+  string notes = 4;
+}
+
+message SwarmResponse {
+  string correlation_id = 1;
+  string final_answer = 2;
+  string engine_used = 3;
+  string model_used = 4;
+  repeated AgentNode graph_nodes = 5;
+  repeated ReasoningStep reasoning_chain = 6;
+  repeated CouncilVerdict council_reviews = 7;
+  repeated string healed_events = 8;
+  repeated string predicted_next_actions = 9;
+  double total_latency_ms = 10;
+}
+
+// --- Zero-Knowledge Encrypted Vault ----------------------------------------
+
+message VaultStatus {
+  bool initialized = 1;
+  bool unlocked = 2;
+  uint32 secret_count = 3;
+  string cipher = 4;           // "AES-256-GCM"
+  string kdf = 5;              // "Argon2id"
+}
+
+message VaultSecretRequest {
+  string key = 1;
+  string value = 2;
+  string category = 3;
+}
+
+message VaultSecretEntry {
+  string key = 1;
+  string category = 2;
+  int64 updated_at_ms = 3;
+  string masked_preview = 4;
+}
+
+// --- Deterministic WASM Sandbox --------------------------------------------
+
+message WasmValidationRequest {
+  string plugin_name = 1;
+  string wat_or_wasm_base64 = 2;
+  bool is_base64_wasm = 3;
+  string entrypoint = 4;
+  repeated int64 args = 5;
+  uint64 fuel_limit = 6;
+  uint64 max_memory_bytes = 7;
+}
+
+message WasmValidationResult {
+  string plugin_name = 1;
+  bool valid = 2;
+  bool executed = 3;
+  int64 return_value = 4;
+  uint64 fuel_consumed = 5;
+  uint64 memory_peak_bytes = 6;
+  string sha256_hex = 7;
+  string error = 8;
+}
+
+// --- Defensive Security & eBPF Monitor -------------------------------------
+
+message SecurityFinding {
+  string id = 1;
+  string severity = 2;         // low|medium|high|critical
+  string category = 3;
+  string target = 4;
+  string summary = 5;
+  string remediation = 6;
+}
+
+message AuditReport {
+  int64 timestamp_ms = 1;
+  string scope = 2;            // strictly local machine / workspace
+  uint32 checks_run = 3;
+  uint32 score = 4;            // 0..100 hardening score
+  repeated SecurityFinding findings = 5;
+}
+
+// --- Local Vector Memory & Knowledge Graph ---------------------------------
+
+message MemoryDocument {
+  string id = 1;
+  string source = 2;
+  string doc_type = 3;         // doc|chat|note|code
+  string content = 4;
+  map<string, string> metadata = 5;
+}
+
+message MemorySearchResult {
+  string id = 1;
+  string source = 2;
+  string doc_type = 3;
+  string snippet = 4;
+  float score = 5;
+  string retrieval_mode = 6;   // hybrid_rrf|bm25|dense
+}
+
+// --- Voice Pipeline --------------------------------------------------------
+
+message VoiceState {
+  string mode = 1;             // idle|listening_wake|recording|transcribing|speaking
+  string stt_backend = 2;      // whisper_local|stub_fallback
+  string tts_backend = 3;      // piper_local|coqui_local|stub_fallback
+  bool wake_word_enabled = 4;
+  string wake_word = 5;
+  bool interrupted = 6;
+  string last_transcript = 7;
+}
+
+// --- P2P Node Sync ---------------------------------------------------------
+
+message PeerNode {
+  string peer_id = 1;
+  string display_name = 2;
+  string address = 3;
+  string transport = 4;        // libp2p_mdns|wireguard_lan
+  bool encrypted = 5;
+  int64 last_seen_ms = 6;
+  string sync_state = 7;
+}
+
+// --- Optional Sandboxed Modules (live_cam, gods_eye, horizon_radar) --------
+
+enum ModuleState {
+  MODULE_STATE_UNSPECIFIED = 0;
+  MODULE_STATE_OFF = 1;
+  MODULE_STATE_IDLE = 2;
+  MODULE_STATE_ONLINE = 3;
+  MODULE_STATE_ERROR = 4;
+}
+
+message ModuleStatus {
+  string name = 1;             // live_cam | gods_eye | horizon_radar
+  bool enabled = 2;
+  ModuleState state = 3;
+  string device = 4;           // cuda | cpu | bridge | scheduler
+  uint64 vram_used_mb = 5;
+  uint64 vram_budget_mb = 6;
+  string detail = 7;
+  string last_error = 8;
+  bool local_only = 9;
+}
+
+message ModulesStatusList {
+  repeated ModuleStatus modules = 1;
+}
+
+message GodsEyeFeature {
+  string id = 1;
+  string layer = 2;            // satellites | flights | maritime | seismic | stations
+  string label = 3;
+  double lat = 4;
+  double lon = 5;
+  double alt_km = 6;
+  string severity = 7;
+  string summary = 8;
+}
+
+message GodsEyeRequest {
+  repeated string layers = 1;
+  bool force_refresh = 2;
+}
+
+message GodsEyeResponse {
+  string source_mode = 1;      // live_public | offline_fallback
+  int64 timestamp_ms = 2;
+  repeated GodsEyeFeature features = 3;
+}
+
+message HorizonBriefRequest {
+  string language = 1;         // "en" | "zh"
+  repeated string profiles = 2;
+  uint32 max_items = 3;
+}
+
+message HorizonItem {
+  string id = 1;
+  string profile = 2;
+  string title = 3;
+  string summary = 4;
+  string source = 5;
+  double score = 6;
+  string url = 7;
+}
+
+message HorizonBriefResponse {
+  string language = 1;
+  string headline = 2;
+  string markdown = 3;
+  string tts_script = 4;
+  string source_mode = 5;      // live_rss | offline_fallback
+  int64 generated_at_ms = 6;
+  repeated HorizonItem items = 7;
+}
+
+// --- Service Definitions ---------------------------------------------------
+
+service KaeloxCoreService {
+  rpc GetHealth(HealthStatus) returns (HealthStatus);
+  rpc GetTelemetry(HealthStatus) returns (TelemetrySnapshot);
+  rpc StreamEvents(HealthStatus) returns (stream KaeloxEvent);
+  rpc ValidateWasm(WasmValidationRequest) returns (WasmValidationResult);
+  rpc RunSecurityAudit(HealthStatus) returns (AuditReport);
+  rpc GetModulesStatus(HealthStatus) returns (ModulesStatusList);
+}
+
+service KaeloxSwarmService {
+  rpc ExecuteSwarm(SwarmRequest) returns (SwarmResponse);
+  rpc GetVoiceState(HealthStatus) returns (VoiceState);
+  rpc GetModulesStatus(HealthStatus) returns (ModulesStatusList);
+  rpc GetGodsEyeFeed(GodsEyeRequest) returns (GodsEyeResponse);
+  rpc GenerateHorizonBrief(HorizonBriefRequest) returns (HorizonBriefResponse);
+}

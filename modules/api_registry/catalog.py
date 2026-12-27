@@ -1,0 +1,40 @@
+"""Curated offline catalog of reputable free public APIs (public-apis/public-apis schema)."""
+
+from __future__ import annotations
+
+from typing import Dict, List
+
+PUBLIC_API_CATALOG: List[Dict[str, object]] = [
+    {"name": "Open-Meteo", "description": "Free weather forecast API requiring no API key", "category": "Weather", "auth": "No", "https": True, "cors": "yes", "url": "https://api.open-meteo.com/v1/forecast", "host": "api.open-meteo.com"},
+    {"name": "wttr.in", "description": "Console-friendly weather forecast and JSON output", "category": "Weather", "auth": "No", "https": True, "cors": "yes", "url": "https://wttr.in/?format=j1", "host": "wttr.in"},
+    {"name": "7Timer!", "description": "Weather and astronomical forecast data", "category": "Weather", "auth": "No", "https": False, "cors": "unknown", "url": "http://www.7timer.info/bin/api.pl", "host": "www.7timer.info"},
+    {"name": "Frankfurter", "description": "Foreign exchange rates and currency conversion (ECB data)", "category": "Finance", "auth": "No", "https": True, "cors": "yes", "url": "https://api.frankfurter.app/latest", "host": "api.frankfurter.app"},
+    {"name": "CoinGecko", "description": "Cryptocurrency prices, market caps, and historical charts", "category": "Finance", "auth": "No", "https": True, "cors": "yes", "url": "https://api.coingecko.com/api/v3/ping", "host": "api.coingecko.com"},
+    {"name": "Free Dictionary", "description": "English word definitions, phonetics, and examples", "category": "Dictionaries", "auth": "No", "https": True, "cors": "yes", "url": "https://api.dictionaryapi.dev/api/v2/entries/en/hello", "host": "api.dictionaryapi.dev"},
+    {"name": "Datamuse", "description": "Word-finding query engine for synonyms and rhymes", "category": "Dictionaries", "auth": "No", "https": True, "cors": "yes", "url": "https://api.datamuse.com/words", "host": "api.datamuse.com"},
+    {"name": "Hacker News", "description": "Real-time tech news stories, Ask HN, and comments", "category": "News", "auth": "No", "https": True, "cors": "yes", "url": "https://hacker-news.firebaseio.com/v0/topstories.json", "host": "hacker-news.firebaseio.com"},
+    {"name": "Spaceflight News", "description": "Aggregated spaceflight news articles and reports", "category": "News", "auth": "No", "https": True, "cors": "yes", "url": "https://api.spaceflightnewsapi.net/v4/articles/", "host": "api.spaceflightnewsapi.net"},
+    {"name": "GitHub REST", "description": "Public repositories, releases, issues, and code search", "category": "Development", "auth": "OAuth", "https": True, "cors": "yes", "url": "https://api.github.com/repos/public-apis/public-apis", "host": "api.github.com"},
+    {"name": "Libraries.io", "description": "Open-source package metadata across ecosystems", "category": "Development", "auth": "apiKey", "https": True, "cors": "no", "url": "https://libraries.io/api/", "host": "libraries.io"},
+    {"name": "OSV.dev", "description": "Open Source Vulnerabilities advisory database lookup", "category": "Security", "auth": "No", "https": True, "cors": "yes", "url": "https://api.osv.dev/v1/query", "host": "api.osv.dev"},
+    {"name": "NIST NVD", "description": "National Vulnerability Database CVE metadata feed", "category": "Security", "auth": "apiKey", "https": True, "cors": "yes", "url": "https://services.nvd.nist.gov/rest/json/cves/2.0", "host": "services.nvd.nist.gov"},
+    {"name": "USGS Earthquakes", "description": "Real-time seismic event GeoJSON feed worldwide", "category": "Science & Math", "auth": "No", "https": True, "cors": "yes", "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson", "host": "earthquake.usgs.gov"},
+    {"name": "WhereTheISS", "description": "Current International Space Station position & velocity", "category": "Space", "auth": "No", "https": True, "cors": "yes", "url": "https://api.wheretheiss.at/v1/satellites/25544", "host": "api.wheretheiss.at"},
+    {"name": "NASA APOD", "description": "Astronomy Picture of the Day and planetary datasets", "category": "Space", "auth": "apiKey", "https": True, "cors": "yes", "url": "https://api.nasa.gov/planetary/apod", "host": "api.nasa.gov"},
+    {"name": "Wikipedia REST", "description": "Concise summaries and page metadata from Wikipedia", "category": "Open Data", "auth": "No", "https": True, "cors": "yes", "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Artificial_intelligence", "host": "en.wikipedia.org"},
+    {"name": "REST Countries", "description": "Country metadata, capitals, currencies, and languages", "category": "Open Data", "auth": "No", "https": True, "cors": "yes", "url": "https://restcountries.com/v3.1/name/india", "host": "restcountries.com"},
+    {"name": "Open Library", "description": "Books, authors, ISBN lookup, and catalog search", "category": "Books", "auth": "No", "https": True, "cors": "yes", "url": "https://openlibrary.org/search.json", "host": "openlibrary.org"},
+    {"name": "Gutendex", "description": "Project Gutenberg public-domain ebook metadata", "category": "Books", "auth": "No", "https": True, "cors": "yes", "url": "https://gutendex.com/books/", "host": "gutendex.com"},
+    {"name": "Nominatim OSM", "description": "OpenStreetMap geocoding and reverse lookup", "category": "Geocoding", "auth": "No", "https": True, "cors": "yes", "url": "https://nominatim.openstreetmap.org/search", "host": "nominatim.openstreetmap.org"},
+    {"name": "Zippopotam.us", "description": "Postal code to city/region lookup worldwide", "category": "Geocoding", "auth": "No", "https": True, "cors": "yes", "url": "https://api.zippopotam.us/IN/110001", "host": "api.zippopotam.us"},
+    {"name": "arXiv API", "description": "Scientific paper preprints in CS, AI, math, and physics", "category": "Science & Math", "auth": "No", "https": True, "cors": "unknown", "url": "https://export.arxiv.org/api/query", "host": "export.arxiv.org"},
+    {"name": "Crossref", "description": "Academic DOI citation metadata and search", "category": "Science & Math", "auth": "No", "https": True, "cors": "yes", "url": "https://api.crossref.org/works", "host": "api.crossref.org"},
+    {"name": "OpenAQ", "description": "Open global air quality measurements (PM2.5/PM10)", "category": "Environment", "auth": "apiKey", "https": True, "cors": "yes", "url": "https://api.openaq.org/v3/locations", "host": "api.openaq.org"},
+    {"name": "Sunrise-Sunset", "description": "Astronomical sunrise, sunset, and twilight times", "category": "Environment", "auth": "No", "https": True, "cors": "yes", "url": "https://api.sunrise-sunset.org/json", "host": "api.sunrise-sunset.org"},
+    {"name": "OpenSky Network", "description": "Live public ADS-B flight state vectors", "category": "Transportation", "auth": "No", "https": True, "cors": "yes", "url": "https://opensky-network.org/api/states/all", "host": "opensky-network.org"},
+    {"name": "OpenFDA", "description": "Public drug, device, and food safety datasets", "category": "Health", "auth": "No", "https": True, "cors": "yes", "url": "https://api.fda.gov/drug/event.json", "host": "api.fda.gov"},
+    {"name": "World Bank", "description": "Global economic and development indicator datasets", "category": "Open Data", "auth": "No", "https": True, "cors": "yes", "url": "https://api.worldbank.org/v2/country", "host": "api.worldbank.org"},
+    {"name": "Nager.Date", "description": "Public holidays API supporting 100+ countries", "category": "Calendar", "auth": "No", "https": True, "cors": "yes", "url": "https://date.nager.at/api/v3/AvailableCountries", "host": "date.nager.at"},
+    {"name": "Quotable / ZenQuotes", "description": "Local-friendly daily inspirational quote endpoint", "category": "Open Data", "auth": "No", "https": True, "cors": "yes", "url": "https://zenquotes.io/api/random", "host": "zenquotes.io"},
+    {"name": "HTTPBin", "description": "HTTP request & response inspection utility", "category": "Development", "auth": "No", "https": True, "cors": "yes", "url": "https://httpbin.org/get", "host": "httpbin.org"},
+]
